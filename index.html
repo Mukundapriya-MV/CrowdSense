@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CrowdSense – SECE Smart Safety</title>
+  <link rel="stylesheet" href="style.css"/>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<!-- TICKER BAR -->
+<div class="ticker-bar">
+  <span class="ticker-dot"></span>
+  <span id="ticker-text">Campus Status: Loading...</span>
+  <span class="ticker-sep">|</span>
+  <span id="ticker-time">🕐 —</span>
+  <div class="ticker-controls">
+    <button class="ctrl-btn" id="lang-btn" onclick="toggleLang()">🌐 EN</button>
+    <button class="ctrl-btn" id="theme-btn" onclick="toggleTheme()">🌙</button>
+  </div>
+</div>
+
+<!-- ALERT BANNER -->
+<div class="alert-banner" id="alert-banner">
+  <div class="alert-inner">
+    <span class="alert-icon" id="alert-icon">⚠</span>
+    <span id="alert-text">Loading...</span>
+  </div>
+  <button class="alert-close" onclick="document.getElementById('alert-banner').style.display='none'">✕</button>
+</div>
+
+<!-- ══════════════════════════════════
+     HOME PAGE
+══════════════════════════════════ -->
+<div id="page-home">
+  <div class="blob blob1"></div><div class="blob blob2"></div><div class="blob blob3"></div>
+
+  <nav class="home-nav">
+    <div class="nav-logo">
+      <div class="logo-badge">CS</div>
+      <div><span class="nav-brand">CrowdSense</span><span class="nav-ver">v4.0</span></div>
+    </div>
+    <div class="nav-links">
+      <button class="nav-link active" onclick="showPage('page-home')"    data-en="Home"        data-ta="முகப்பு">Home</button>
+      <button class="nav-link"        onclick="showPage('page-parking')" data-en="🅿 Parking"  data-ta="🅿 நிறுத்துமிடம்">🅿 Parking</button>
+      <button class="nav-link"        onclick="showPage('page-crowd')"   data-en="👥 Crowd"    data-ta="👥 கூட்டம்">👥 Crowd</button>
+      <button class="nav-link"        onclick="showPage('page-ai')"      data-en="🤖 AI Guide" data-ta="🤖 AI வழிகாட்டி">🤖 AI Guide</button>
+      <button class="nav-link"        onclick="showPage('page-contact')" data-en="Contact"      data-ta="தொடர்பு">Contact</button>
+      <button class="nav-link"        onclick="showAdmin()"              data-en="🔐 Admin"     data-ta="🔐 நிர்வாகி">🔐 Admin</button>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-chip" data-en="🛡 Real-Time Crowd & Parking Intelligence" data-ta="🛡 நிகழ்நேர கூட்டம் மற்றும் நிறுத்துமிட கண்காணிப்பு">🛡 Real-Time Crowd &amp; Parking Intelligence</div>
+    <h1 class="hero-title">CrowdSense:<br/><span class="grad" data-en="SECE Smart Safety" data-ta="SECE சுறுசுறுப்பான பாதுகாப்பு">SECE Smart Safety</span></h1>
+    <p class="hero-sub" data-en="Find parking instantly. Know crowd levels before you arrive. 10 campus zones monitored live — Canteen, Juice Corner, Cafe, Dining Hall, Library, Auditorium & more." data-ta="உடனடியாக நிறுத்துமிடம் கண்டறியுங்கள். வருவதற்கு முன்பே கூட்ட அளவை அறியுங்கள். 10 வளாக மண்டலங்கள் நேரலையில் கண்காணிக்கப்படுகின்றன.">Find parking instantly. Know crowd levels before you arrive. 10 campus zones monitored live — Canteen, Juice Corner, Cafe, Dining Hall, Library, Auditorium &amp; more.</p>
+
+    <div class="hero-btns">
+      <button class="btn-primary"          onclick="showPage('page-parking')" data-en="🅿 Parking Status" data-ta="🅿 நிறுத்துமிட நிலை">🅿 Parking Status</button>
+      <button class="btn-primary btn-cyan" onclick="showPage('page-crowd')"   data-en="👥 Crowd Monitor"  data-ta="👥 கூட்ட கண்காணிப்பு">👥 Crowd Monitor</button>
+      <button class="btn-outline"          onclick="showAdmin()"              data-en="🔐 Admin Login"    data-ta="🔐 நிர்வாக உள்நுழைவு">🔐 Admin Login</button>
+    </div>
+
+    <div class="hero-stats-box">
+      <div class="hstat"><div class="hstat-val" id="hs-total">—</div><div class="hstat-lbl" data-en="Campus Zones" data-ta="வளாக மண்டலங்கள்">Campus Zones</div></div>
+      <div class="hstat-sep"></div>
+      <div class="hstat"><div class="hstat-val" style="color:var(--green)" id="hs-park-free">—</div><div class="hstat-lbl" data-en="Parking Slots Free" data-ta="இலவச நிறுத்துமிட இடங்கள்">Parking Slots Free</div></div>
+      <div class="hstat-sep"></div>
+      <div class="hstat"><div class="hstat-val" style="color:var(--orange)" id="hs-crowd">—</div><div class="hstat-lbl" data-en="People on Campus" data-ta="வளாகத்தில் மக்கள்">People on Campus</div></div>
+      <div class="hstat-sep"></div>
+      <div class="hstat"><div class="hstat-val" style="color:var(--red)" id="hs-danger">—</div><div class="hstat-lbl" data-en="Danger Zones" data-ta="ஆபத்தான மண்டலங்கள்">Danger Zones</div></div>
+    </div>
+  </section>
+
+  <!-- Dual panels -->
+  <section class="dual-panel">
+    <div class="dpanel dpanel-park" onclick="showPage('page-parking')">
+      <div class="dp-icon">🅿</div>
+      <h2 class="dp-title" data-en="Smart Parking" data-ta="சுறுசுறுப்பான நிறுத்துமிடம்">Smart Parking</h2>
+      <p class="dp-desc" data-en="Live slot availability for Parking Block A & B. College bus parking tracked 9AM–4PM. Alternate parking suggested when full." data-ta="A மற்றும் B தொகுதிகளுக்கு நேரலை இட கிடைக்கும் தன்மை. கல்லூரி பேருந்து நிறுத்துமிடம் 9AM-4PM வரை கண்காணிக்கப்படுகிறது.">Live slot availability for Parking Block A &amp; B. College bus parking tracked 9AM–4PM. Alternate parking suggested when full.</p>
+      <div class="dp-stats" id="dp-park-stats">Loading...</div>
+      <span class="dp-btn" data-en="View Parking →" data-ta="நிறுத்துமிடம் பார்க்க →">View Parking →</span>
+    </div>
+    <div class="dpanel dpanel-crowd" onclick="showPage('page-crowd')">
+      <div class="dp-icon">👥</div>
+      <h2 class="dp-title" data-en="Crowd Monitor" data-ta="கூட்ட கண்காணிப்பு">Crowd Monitor</h2>
+      <p class="dp-desc" data-en="8 zones: Canteen, Juice Corner, Cafe, Dining Hall, Library, Auditorium, Sports & Main Gate. Food zones peak 12:30–2PM." data-ta="8 மண்டலங்கள்: உணவகம், ஜூஸ் கார்னர், கேஃபே, டைனிங் ஹால், நூலகம், ஆடிட்டோரியம், விளையாட்டு மற்றும் முக்கிய வாயில்.">8 zones: Canteen, Juice Corner, Cafe, Dining Hall, Library, Auditorium, Sports &amp; Main Gate. Food zones peak 12:30–2PM.</p>
+      <div class="dp-stats" id="dp-crowd-stats">Loading...</div>
+      <span class="dp-btn" data-en="View Crowd →" data-ta="கூட்டம் பார்க்க →">View Crowd →</span>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="how-section">
+    <h2 class="how-title" data-en="How CrowdSense Works" data-ta="CrowdSense எவ்வாறு செயல்படுகிறது">How CrowdSense Works</h2>
+    <p class="how-sub" data-en="Three steps to a smarter, safer campus" data-ta="மூன்று எளிய படிகள்">Three steps to a smarter, safer campus</p>
+    <div class="how-steps">
+      <div class="how-card"><div class="how-num">01</div><div class="how-icon">📡</div><h3 class="how-h" data-en="Sensor Detection" data-ta="சென்சார் கண்டறிதல்">Sensor Detection</h3><p class="how-p" data-en="Sensors at every zone count people & vehicles every 8 seconds." data-ta="ஒவ்வொரு மண்டலத்திலும் சென்சார்கள் 8 வினாடிக்கு ஒரு முறை கண்ணிடுகின்றன.">Sensors at every zone count people &amp; vehicles every 8 seconds.</p></div>
+      <div class="how-arr">→</div>
+      <div class="how-card"><div class="how-num">02</div><div class="how-icon">🧠</div><h3 class="how-h" data-en="Safety Score Engine" data-ta="பாதுகாப்பு மதிப்பெண் இயந்திரம்">Safety Score Engine</h3><p class="how-p" data-en="Algorithm calculates Safety Score 0–10. Red alert fires when zone exceeds 75% capacity." data-ta="வழிமுறை 0-10 பாதுகாப்பு மதிப்பெண் கணக்கிடுகிறது.">Algorithm calculates Safety Score 0–10. Red alert fires when zone exceeds 75% capacity.</p></div>
+      <div class="how-arr">→</div>
+      <div class="how-card"><div class="how-num">03</div><div class="how-icon">📲</div><h3 class="how-h" data-en="Live Dashboard" data-ta="நேரலை டாஷ்போர்டு">Live Dashboard</h3><p class="how-p" data-en="Separate Parking & Crowd pages. Red/Amber/Green alerts. Alternate parking auto-suggested when full." data-ta="தனி நிறுத்துமிடம் மற்றும் கூட்ட பக்கங்கள். நிரம்பும்போது மாற்று தானாக பரிந்துரைக்கப்படுகிறது.">Separate Parking &amp; Crowd pages. Alternate parking auto-suggested when full.</p></div>
+    </div>
+  </section>
+
+  <footer class="home-footer"><p>CrowdSense © 2025 — Sri Eshwar College of Engineering — Smart Campus Safety System</p></footer>
+</div>
+
+<!-- ══════════════════════════════════
+     PARKING PAGE
+══════════════════════════════════ -->
+<div id="page-parking" style="display:none">
+  <nav class="inner-nav">
+    <button class="back-btn" onclick="showPage('page-home')">← <span data-en="Home" data-ta="முகப்பு">Home</span></button>
+    <div class="nav-logo"><div class="logo-badge sm">CS</div><span class="nav-brand" style="font-size:1rem">🅿 <span data-en="Smart Parking" data-ta="சுறுசுறுப்பான நிறுத்துமிடம்">Smart Parking</span></span></div>
+    <div class="live-pill"><span class="live-dot"></span>LIVE</div>
+  </nav>
+  <main class="inner-body">
+    <div class="page-hero">
+      <h2 class="page-title" data-en="🅿 Smart Parking Monitor" data-ta="🅿 சுறுசுறுப்பான நிறுத்துமிட கண்காணிப்பு">🅿 Smart Parking Monitor</h2>
+      <p class="page-sub" id="park-time-badge">Checking parking status...</p>
+    </div>
+
+    <div class="park-summary">
+      <div class="pscard"><p class="ps-lbl" data-en="Total Capacity" data-ta="மொத்த திறன்">Total Capacity</p><p class="ps-val" id="ps-total-cap">—</p></div>
+      <div class="pscard"><p class="ps-lbl" data-en="Vehicles Parked" data-ta="நிறுத்தப்பட்ட வாகனங்கள்">Vehicles Parked</p><p class="ps-val" style="color:var(--orange)" id="ps-parked">—</p></div>
+      <div class="pscard"><p class="ps-lbl" data-en="Free Slots" data-ta="இலவச இடங்கள்">Free Slots</p><p class="ps-val" style="color:var(--green)" id="ps-free">—</p></div>
+      <div class="pscard"><p class="ps-lbl" data-en="Overall Fill" data-ta="ஒட்டுமொத்த நிரப்பு">Overall Fill</p><p class="ps-val" id="ps-fill">—</p></div>
+    </div>
+
+    <!-- College Bus Note (shows 9AM–4PM) -->
+    <div class="bus-note" id="bus-parking-note" style="display:none">
+      <span>🚌</span>
+      <div>
+        <p class="bus-note-title" data-en="College Buses Parked (9:00 AM – 4:00 PM)" data-ta="கல்லூரி பேருந்துகள் நிறுத்தப்பட்டுள்ளன (9:00 AM – 4:00 PM)">College Buses Parked (9:00 AM – 4:00 PM)</p>
+        <p class="bus-note-sub" data-en="Bus bays in Block B (rows 4–6) are reserved. ~30 slots occupied. Students use Block A or alternate zones." data-ta="B தொகுதியில் பேருந்து நிறுத்திடங்கள் ஒதுக்கப்பட்டுள்ளன (வரிசை 4-6). ~30 இடங்கள் பயன்படுத்தப்படுகின்றன.">Bus bays in Block B (rows 4–6) are reserved. ~30 slots occupied. Students use Block A or alternate zones.</p>
+      </div>
+    </div>
+
+    <!-- Alternate parking banner -->
+    <div class="alt-park-box" id="alt-park-box" style="display:none">
+      <div class="alt-park-icon">🗺</div>
+      <div>
+        <p class="alt-park-title" id="alt-park-title">Alternate Parking Available</p>
+        <p class="alt-park-desc"  id="alt-park-desc">Loading...</p>
+      </div>
+    </div>
+
+    <div class="sec-hdr">
+      <h2 class="sec-title" data-en="Parking Zones" data-ta="நிறுத்துமிட மண்டலங்கள்">Parking Zones</h2>
+      <p class="sec-sub" data-en="Live vehicle count and slot availability — updates every 8 seconds" data-ta="நேரலை வாகன எண்ணிக்கை — ஒவ்வொரு 8 வினாடிக்கும்">Live vehicle count and slot availability — updates every 8 seconds</p>
+    </div>
+    <div class="cards-grid" id="park-cards-grid">
+      <div class="load-ph"><div class="spinner"></div><p>Loading parking data...</p></div>
+    </div>
+
+    <div class="park-tips">
+      <h3 class="tips-title" data-en="📌 Parking Tips" data-ta="📌 நிறுத்துமிட குறிப்புகள்">📌 Parking Tips</h3>
+      <div class="tips-grid">
+        <div class="tip-card"><div class="tip-icon">🌅</div><p class="tip-text" data-en="Arrive before 8:00 AM for the best spots. Lots fill to 80% by 9:30 AM." data-ta="சிறந்த இடங்களுக்கு காலை 8:00 மணிக்கு முன்பு வாருங்கள். காலை 9:30 மணிக்குள் 80% நிரம்பும்.">Arrive before 8:00 AM for the best spots. Lots fill to 80% by 9:30 AM.</p></div>
+        <div class="tip-card"><div class="tip-icon">🚌</div><p class="tip-text" data-en="College buses parked in Block B rows 4–6 from 9AM–4PM. ~30 slots reserved." data-ta="கல்லூரி பேருந்துகள் காலை 9–மாலை 4 வரை B தொகுதி வரிசை 4-6 இல் நிறுத்தப்படும்.">College buses parked in Block B rows 4–6 from 9AM–4PM. ~30 slots reserved.</p></div>
+        <div class="tip-card"><div class="tip-icon">🌆</div><p class="tip-text" data-en="Parking opens up after 5:00 PM as students depart. Best for late arrivals." data-ta="மாலை 5:00 மணிக்கு பிறகு நிறுத்துமிடம் திறக்கிறது.">Parking opens up after 5:00 PM as students depart. Best for late arrivals.</p></div>
+        <div class="tip-card"><div class="tip-icon">🚗</div><p class="tip-text" data-en="Staff parking reserved in Block B rows 1–3. Students use Block A or alternate." data-ta="ஊழியர் நிறுத்துமிடம் B தொகுதி வரிசை 1-3 இல் ஒதுக்கப்பட்டுள்ளது.">Staff parking reserved in Block B rows 1–3. Students use Block A or alternate.</p></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══════════════════════════════════
+     CROWD PAGE
+══════════════════════════════════ -->
+<div id="page-crowd" style="display:none">
+  <nav class="inner-nav">
+    <button class="back-btn" onclick="showPage('page-home')">← <span data-en="Home" data-ta="முகப்பு">Home</span></button>
+    <div class="nav-logo"><div class="logo-badge sm">CS</div><span class="nav-brand" style="font-size:1rem">👥 <span data-en="Crowd Monitor" data-ta="கூட்ட கண்காணிப்பு">Crowd Monitor</span></span></div>
+    <div class="live-pill"><span class="live-dot"></span>LIVE</div>
+  </nav>
+  <main class="inner-body">
+    <div class="page-hero">
+      <h2 class="page-title" data-en="👥 Live Crowd Monitor" data-ta="👥 நேரலை கூட்ட கண்காணிப்பு">👥 Live Crowd Monitor</h2>
+      <p class="page-sub" id="crowd-time-badge">Checking crowd levels...</p>
+    </div>
+
+    <!-- Priority toggle -->
+    <div class="toggle-bar">
+      <span class="tbar-label" data-en="What matters to you?" data-ta="உங்களுக்கு என்ன முக்கியம்?">What matters to you?</span>
+      <div class="tbar-switch">
+        <span class="topt on" id="lbl-speed" data-en="⚡ I am in a hurry" data-ta="⚡ நான் அவசரமாக இருக்கிறேன்">⚡ I am in a hurry</span>
+        <label class="sw"><input type="checkbox" id="pri-toggle" onchange="applyPriority()"/><span class="sw-track"></span></label>
+        <span class="topt" id="lbl-safety" data-en="🛡 I want comfort" data-ta="🛡 நான் வசதியை விரும்புகிறேன்">🛡 I want comfort</span>
+      </div>
+      <span class="tbar-result" id="tbar-result" data-en="Showing fastest spot" data-ta="விரைவான இடம் காட்டுகிறது">Showing fastest spot</span>
+    </div>
+
+    <!-- Best recommendation -->
+    <div class="rec-box">
+      <span class="rec-star">⭐</span>
+      <div><p class="rec-name" id="rec-name">Best Zone: —</p><p class="rec-tip" id="rec-tip">Calculating...</p></div>
+    </div>
+
+    <!-- Summary stats -->
+    <div class="stats-overview">
+      <div class="sov-card"><p class="sov-lbl" data-en="Campus Safety Index" data-ta="வளாக பாதுகாப்பு குறியீடு">Campus Safety Index</p><p class="sov-val" id="safety-index">—</p><p class="sov-desc" id="safety-desc">Calculating...</p></div>
+      <div class="sov-card"><p class="sov-lbl" data-en="Total People" data-ta="மொத்த மக்கள்">Total People</p><p class="sov-val" id="total-people">—</p><p class="sov-desc" data-en="Across all crowd zones" data-ta="அனைத்து மண்டலங்களிலும்">Across all crowd zones</p></div>
+      <div class="sov-card"><p class="sov-lbl" data-en="Safe Zones" data-ta="பாதுகாப்பான மண்டலங்கள்">Safe Zones</p><p class="sov-val" style="color:var(--green)" id="d-safe">—</p><p class="sov-desc" data-en="Green — freely enter" data-ta="பச்சை — சுதந்திரமாக நுழையவும்">Green — freely enter</p></div>
+      <div class="sov-card"><p class="sov-lbl" data-en="Avoid Now" data-ta="இப்போது தவிர்க்கவும்">Avoid Now</p><p class="sov-val" style="color:var(--red)" id="d-danger">—</p><p class="sov-desc" data-en="Red — use alternate" data-ta="சிவப்பு — மாற்று பயன்படுத்துங்கள்">Red — use alternate</p></div>
+    </div>
+
+    <div class="sec-hdr">
+      <h2 class="sec-title" data-en="All Crowd Zones" data-ta="அனைத்து கூட்ட மண்டலங்கள்">All Crowd Zones</h2>
+      <p class="sec-sub" data-en="Food zones, campus zones — live safety scores every 8 seconds" data-ta="உணவக மண்டலங்கள், வளாக மண்டலங்கள் — நேரலை பாதுகாப்பு மதிப்பெண்கள்">Food zones, campus zones — live safety scores every 8 seconds</p>
+    </div>
+    <div class="cards-grid" id="crowd-cards-grid">
+      <div class="load-ph"><div class="spinner"></div><p>Fetching crowd data...</p></div>
+    </div>
+  </main>
+</div>
+
+<!-- ══════════════════════════════════
+     AI GUIDE PAGE
+══════════════════════════════════ -->
+<div id="page-ai" style="display:none">
+  <nav class="inner-nav">
+    <button class="back-btn" onclick="showPage('page-home')">← <span data-en="Home" data-ta="முகப்பு">Home</span></button>
+    <div class="nav-logo"><div class="logo-badge sm">CS</div><span class="nav-brand" style="font-size:1rem">🤖 AI Zone Guide</span></div>
+  </nav>
+  <main class="inner-body">
+    <div class="page-hero">
+      <h2 class="page-title" data-en="🤖 AI Campus Guide" data-ta="🤖 AI வளாக வழிகாட்டி">🤖 AI Campus Guide</h2>
+      <p class="page-sub" data-en="Ask about parking, food zone status, crowd levels or best times to arrive" data-ta="நிறுத்துமிடம், உணவக நிலை, கூட்ட அளவு அல்லது வருவதற்கான சிறந்த நேரம் பற்றி கேளுங்கள்">Ask about parking, food zone status, crowd levels or best times to arrive</p>
+    </div>
+    <div class="ai-wrap">
+      <div class="ai-chat" id="ai-chat">
+        <div class="ai-msg bot">
+          <div class="ai-avatar">🤖</div>
+          <div class="ai-bubble" data-en="Hello! I am CrowdSense AI for SECE campus. I monitor 10 zones — Parking A&B, Canteen, Juice Corner, Cafe, Dining Hall, Library, Auditorium, Sports Complex and Main Gate. Ask me anything!" data-ta="வணக்கம்! நான் SECE வளாகத்திற்கான CrowdSense AI. 10 மண்டலங்களை கண்காணிக்கிறேன். என்னிடம் எதையும் கேளுங்கள்!">Hello! I am CrowdSense AI for SECE campus. I monitor 10 zones — Parking A&amp;B, Canteen, Juice Corner, Cafe, Dining Hall, Library, Auditorium, Sports Complex and Main Gate. Ask me anything!</div>
+        </div>
+      </div>
+      <div class="ai-quick">
+        <button class="ai-quick-btn" onclick="aiQuick(this)" data-en="Is parking available?"       data-ta="நிறுத்துமிட இடம் உள்ளதா?">Is parking available?</button>
+        <button class="ai-quick-btn" onclick="aiQuick(this)" data-en="What is food zone status?"   data-ta="உணவக நிலை என்ன?">What is food zone status?</button>
+        <button class="ai-quick-btn" onclick="aiQuick(this)" data-en="Is the canteen crowded?"     data-ta="உணவகம் கூட்டமாக இருக்கிறதா?">Is the canteen crowded?</button>
+        <button class="ai-quick-btn" onclick="aiQuick(this)" data-en="Best time to arrive?"        data-ta="வருவதற்கான சிறந்த நேரம்?">Best time to arrive?</button>
+        <button class="ai-quick-btn" onclick="aiQuick(this)" data-en="Show all zone status"         data-ta="அனைத்து மண்டல நிலையும் காட்டு">Show all zone status</button>
+        <button class="ai-quick-btn" onclick="aiQuick(this)" data-en="Where to park during an event?" data-ta="நிகழ்வின்போது எங்கே நிறுத்துவது?">Where to park during an event?</button>
+      </div>
+      <div class="ai-input-row">
+        <input class="ai-input" id="ai-input" type="text" placeholder="Ask about parking or crowd..." onkeydown="if(event.key==='Enter')sendAI()"/>
+        <button class="btn-primary" onclick="sendAI()">Send →</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══════════════════════════════════
+     CONTACT PAGE
+══════════════════════════════════ -->
+<div id="page-contact" style="display:none">
+  <nav class="inner-nav">
+    <button class="back-btn" onclick="showPage('page-home')">← <span data-en="Home" data-ta="முகப்பு">Home</span></button>
+    <div class="nav-logo"><div class="logo-badge sm">CS</div><span class="nav-brand" style="font-size:1rem" data-en="Contact and Support" data-ta="தொடர்பு மற்றும் ஆதரவு">Contact and Support</span></div>
+  </nav>
+  <main class="inner-body">
+    <div class="page-hero">
+      <h2 class="page-title" data-en="📞 Contact and Support" data-ta="📞 தொடர்பு மற்றும் ஆதரவு">📞 Contact and Support</h2>
+      <p class="page-sub" data-en="Reach the CrowdSense team for help or zone reporting" data-ta="உதவி அல்லது மண்டல அறிக்கைக்கு CrowdSense குழுவை தொடர்பு கொள்ளுங்கள்">Reach the CrowdSense team for help or zone reporting</p>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-info">
+        <div class="cinfo-card"><div class="cinfo-icon">🏫</div><h3 class="cinfo-title">Campus Safety Office</h3><p class="cinfo-detail">Sri Eshwar College of Engineering</p><p class="cinfo-detail">Kinathukadavu, Coimbatore — 641 202</p></div>
+        <div class="cinfo-card"><div class="cinfo-icon">📞</div><h3 class="cinfo-title">Emergency Helpline</h3><p class="cinfo-detail">Security: <strong>+91 98765 43210</strong></p><p class="cinfo-detail">Admin: <strong>+91 98765 43211</strong></p><p class="cinfo-detail">Available: 6AM – 8PM (Mon–Sat)</p></div>
+        <div class="cinfo-card"><div class="cinfo-icon">📧</div><h3 class="cinfo-title">Email</h3><p class="cinfo-detail">safety@sece.ac.in</p><p class="cinfo-detail">crowdsense@sece.ac.in</p></div>
+        <div class="faq-section">
+          <h3 class="faq-title">Frequently Asked Questions</h3>
+          <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">What are the campus gate hours? <span class="faq-arr">▼</span></div><div class="faq-a">Main gate opens at 6:00 AM and closes at 8:00 PM every day. All zones show locked/closed status between 8 PM and 6 AM.</div></div>
+          <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">When is parking available? <span class="faq-arr">▼</span></div><div class="faq-a">Parking fills up by 9:30 AM and stays ~80% full until 4 PM. Best slots available before 8:00 AM or after 5:00 PM. College buses occupy Block B rows 4–6 from 9AM–4PM. Alternate parking is suggested automatically when lots are full.</div></div>
+          <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">When are food zones least crowded? <span class="faq-arr">▼</span></div><div class="faq-a">Canteen, Juice Corner, Cafe and Dining Hall are busiest 12:30–1:30 PM. Best time to visit is 8–9 AM or after 2:30 PM. Juice Corner and Cafe also see a break-time rush at 10:30–11:00 AM.</div></div>
+          <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">What does the Safety Score mean? <span class="faq-arr">▼</span></div><div class="faq-a">Score 7–10: Safe, enter freely (GREEN). Score 4–7: Moderate, proceed carefully (AMBER). Score 0–4: Overcrowded, use alternate zone or wait (RED alert fires).</div></div>
+          <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">What triggers the red emergency alert? <span class="faq-arr">▼</span></div><div class="faq-a">Any zone exceeding 75% capacity triggers a red alert banner at the top. The banner shows zone name, current count, fill percentage, and a time-specific recommendation. Multiple zone alerts are prioritised — the most critical fires first.</div></div>
+          <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">When does the library/auditorium get crowded? <span class="faq-arr">▼</span></div><div class="faq-a">Library fills gradually during class hours (9 AM–4 PM), with peaks at break time (10:30–11 AM) and afternoon study sessions. Auditorium fills only when a seminar or event is scheduled — it can jump from near-empty to 50–70% capacity during sessions.</div></div>
+        </div>
+      </div>
+      <div class="report-form">
+        <h3 class="form-title" data-en="🚩 Report a Zone Issue" data-ta="🚩 மண்டல சிக்கலை புகாரளிக்கவும்">🚩 Report a Zone Issue</h3>
+        <p class="form-sub">Reports are saved and shown to admin in real time after login.</p>
+        <select class="form-inp" id="f-zone">
+          <option value="">Select Zone</option>
+          <option>Main Gate</option><option>Parking Block A</option><option>Parking Block B</option>
+          <option>Main Canteen</option><option>Juice Corner</option><option>Campus Cafe</option>
+          <option>Dining Hall</option><option>Library Entrance</option><option>Auditorium Gate</option>
+          <option>Sports Complex</option>
+        </select>
+        <select class="form-inp" id="f-issue">
+          <option value="">Select Issue Type</option>
+          <option>Parking sensor incorrect</option><option>Parking full but not shown</option>
+          <option>Crowd higher than shown</option><option>Crowd lower than shown</option>
+          <option>Gate status incorrect</option><option>Food zone status wrong</option>
+          <option>Safety concern</option>
+        </select>
+        <input class="form-inp" type="text" id="f-name" placeholder="Your Name"/>
+        <input class="form-inp" type="text" id="f-roll" placeholder="Roll Number / Staff ID"/>
+        <textarea class="form-inp form-ta" id="f-msg" placeholder="Describe the issue briefly..."></textarea>
+        <button class="btn-primary w100" onclick="submitReport()">Submit Report →</button>
+        <div class="form-success" id="form-success"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ADMIN MODAL -->
+<div class="modal-overlay" id="admin-modal">
+  <div class="modal-box">
+    <button class="modal-x" onclick="closeAdmin()">✕</button>
+    <div class="modal-icon">🔐</div>
+    <h2 class="modal-title">Admin Login</h2>
+    <p class="modal-sub">Security &amp; Faculty Access</p>
+    <input class="modal-inp" type="text"     placeholder="Username" id="admin-user"/>
+    <input class="modal-inp" type="password" placeholder="Password" id="admin-pass"/>
+    <button class="btn-primary w100" onclick="doAdminLogin()">Login →</button>
+    <p class="modal-hint">Use your campus admin credentials</p>
+  </div>
+</div>
+
+<!-- ADMIN DASHBOARD PAGE -->
+<div id="page-admin" style="display:none">
+  <nav class="inner-nav">
+    <button class="back-btn" onclick="showPage('page-home')">← Home</button>
+    <div class="nav-logo"><div class="logo-badge sm">CS</div><span class="nav-brand" style="font-size:1rem">🔐 Admin Control Room</span></div>
+    <div class="live-pill"><span class="live-dot"></span>LIVE</div>
+  </nav>
+  <main class="inner-body">
+    <div class="page-hero">
+      <h2 class="page-title">🔐 Admin Control Room</h2>
+      <p class="page-sub" id="admin-time-badge">SECE Campus — All Zones</p>
+    </div>
+
+    <!-- Danger zones panel (shows only when red zones exist) -->
+    <div class="danger-panel" id="danger-panel" style="display:none">
+      <div class="danger-panel-title">🚨 ACTIVE DANGER ZONES — IMMEDIATE ATTENTION REQUIRED</div>
+      <div id="danger-zones-list"></div>
+    </div>
+
+    <div class="sum-row" style="margin-bottom:1.5rem">
+      <div class="sum-card"><p class="sum-lbl">Total Zones</p><p class="sum-val" id="adm-total">—</p></div>
+      <div class="sum-card"><p class="sum-lbl">Free Parking</p><p class="sum-val" style="color:var(--green)" id="adm-pfree">—</p></div>
+      <div class="sum-card"><p class="sum-lbl">People on Campus</p><p class="sum-val" style="color:var(--orange)" id="adm-people">—</p></div>
+      <div class="sum-card"><p class="sum-lbl">Danger Zones</p><p class="sum-val" style="color:var(--red)" id="adm-danger">—</p></div>
+    </div>
+
+    <div class="sec-hdr"><h2 class="sec-title">All Zones — Live Overview</h2><p class="sec-sub">Complete campus status including all 10 zones — red zones shown first</p></div>
+    <div class="cards-grid" id="admin-cards-grid">
+      <div class="load-ph"><div class="spinner"></div><p>Loading...</p></div>
+    </div>
+
+    <div class="admin-panel" id="admin-panel" style="margin-top:2rem;display:block">
+      <p class="admin-panel-title">📋 Zone Reports <span class="report-count-badge" id="report-count">0 pending</span></p>
+      <p class="admin-panel-sub">Reports submitted by students and staff — resolve or dismiss below.</p>
+      <div class="reports-list" id="reports-list"><p style="color:var(--text2);text-align:center;padding:1rem">No reports yet.</p></div>
+    </div>
+  </main>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
